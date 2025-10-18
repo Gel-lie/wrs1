@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WRS Chat Support</title>
+  <style>
+    body {
+      background-color: #f4faff;
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* --- Floating Chat Button --- */
+    .chat-button {
+      position: fixed;
+      right: 25px;
+      bottom: 50%;
+      transform: translateY(50%);
+      width: 70px;
+      height: 70px;
+      background: linear-gradient(135deg, #007bff, #00c3a3);
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 28px;
+      cursor: pointer;
+      z-index: 999;
+      transition: all 0.3s ease;
+    }
+
+    .chat-button:hover {
+      transform: translateY(50%) scale(1.1);
+      background: linear-gradient(135deg, #00c3a3, #007bff);
+    }
+
+    /* --- Floating Chat Box --- */
+    .chat-container {
+      position: fixed;
+      right: 20px;
+      bottom: 50%;
+      transform: translateY(50%);
+      width: 400px;
+      height: 550px;
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.15);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 1000;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(55%); }
+      to { opacity: 1; transform: translateY(50%); }
+    }
+
+    .chat-header {
+      background: linear-gradient(135deg, #007bff, #00c3a3);
+      color: #fff;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .chat-body {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background: #f4faff;
+    }
+
+    .message {
+      display: flex;
+      margin: 10px 0;
+    }
+
+    .bot { justify-content: flex-start; }
+    .user { justify-content: flex-end; }
+
+    .bubble {
+      max-width: 70%;
+      padding: 10px 14px;
+      border-radius: 15px;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .bot .bubble {
+      background-color: #e6f0ff;
+      color: #333;
+      border-top-left-radius: 0;
+    }
+
+    .user .bubble {
+      background-color: #c4f5d1;
+      color: #000;
+      border-top-right-radius: 0;
+    }
+
+    .chat-footer {
+      display: flex;
+      padding: 10px;
+      background: #fff;
+      border-top: 1px solid #eee;
+    }
+
+    .chat-footer input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      outline: none;
+    }
+
+    .chat-footer button {
+      background: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 10px 16px;
+      margin-left: 10px;
+      cursor: pointer;
+    }
+
+    .chat-footer button:hover {
+      background: #00c3a3;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Floating Circular Button -->
+<div class="chat-button" id="chat-button">💧</div>
+
+<!-- Chatbox -->
+<div class="chat-container" id="chat-container">
+  <div class="chat-header">
+    <h2>WRS Chat Support</h2>
+    <button class="close-btn" id="close-btn">&times;</button>
+  </div>
+
+  <div class="chat-body" id="chat-body"></div>
+
+  <div class="chat-footer">
+    <input type="text" id="user-input" placeholder="Type a message...">
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+  const chatButton = document.getElementById('chat-button');
+  const chatContainer = document.getElementById('chat-container');
+  const closeBtn = document.getElementById('close-btn');
+
+  chatButton.addEventListener('click', () => {
+    chatContainer.style.display = 'flex';
+    chatButton.style.display = 'none';
+  });
+
+  closeBtn.addEventListener('click', () => {
+    chatContainer.style.display = 'none';
+    chatButton.style.display = 'flex';
+  });
+
+  async function sendMessage() {
+    const input = document.getElementById('user-input');
+    const message = input.value.trim();
+    if (message === '') return;
+
+    const chatBody = document.getElementById('chat-body');
+
+    // Add user message
+    chatBody.innerHTML += `<div class="message user"><div class="bubble">${message}</div></div>`;
+    input.value = '';
+    chatBody.scrollTop = chatBody.scrollHeight;
+
+    try {
+      const res = await fetch('chatbot_api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'message=' + encodeURIComponent(message)
+      });
+      const data = await res.json();
+
+      // Add bot message
+      chatBody.innerHTML += `<div class="message bot"><div class="bubble">${data.reply}</div></div>`;
+      chatBody.scrollTop = chatBody.scrollHeight;
+    } catch {
+      chatBody.innerHTML += `<div class="message bot"><div class="bubble">Error contacting bot.</div></div>`;
+    }
+  }
+</script>
+
+</body>
+</html>
